@@ -1,0 +1,7 @@
+__pycache__/
+*.py[cod]
+.env
+*.local.json
+flipcheck-pro-backup*.json
+.DS_Store
+Thumbs.db

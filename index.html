@@ -1,0 +1,962 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>FlipCheck Pro — Achat-Revente Intelligent</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg-canvas: #F4F6FB;
+      --bg-card: #FFFFFF;
+      --ink-main: #0F172A;
+      --accent: #4F46E5;
+      --accent-soft: #EEF2FF;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+      background:
+        radial-gradient(circle at 12% 0%, #E0E7FF 0%, transparent 38%),
+        radial-gradient(circle at 92% 8%, #DCFCE7 0%, transparent 34%),
+        var(--bg-canvas);
+      color: var(--ink-main);
+      padding-bottom: calc(88px + env(safe-area-inset-bottom));
+    }
+    .card {
+      background: var(--bg-card);
+      border: 1px solid #E2E8F0;
+      border-radius: 20px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.04);
+    }
+    .pill-btn.active {
+      background: var(--accent);
+      color: #FFFFFF;
+      border-color: var(--accent);
+    }
+    .nav-item.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+  <header class="sticky top-0 z-30 bg-white/90 backdrop-blur border-b border-slate-200">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-2xl bg-indigo-600 text-white font-extrabold flex items-center justify-center">FX</div>
+        <div>
+          <h1 class="text-base font-extrabold leading-tight">FlipCheck Pro</h1>
+          <p class="text-xs text-slate-500">Achat-Revente Intelligent</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <span id="dirty-badge" class="hidden text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800">Non exporté</span>
+        <button id="btn-export-json" type="button" class="text-xs font-semibold px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50">Export JSON</button>
+        <label class="text-xs font-semibold px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 cursor-pointer">
+          Import JSON
+          <input id="input-import-json" type="file" accept="application/json" class="hidden" />
+        </label>
+        <button id="btn-export-csv" type="button" class="hidden sm:inline-flex text-xs font-semibold px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50">CSV</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 pt-5 space-y-5">
+    <section id="pole-analyser" class="pole-section space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex gap-2">
+          <button id="mode-achat" type="button" class="pill-btn active px-4 py-2 rounded-full text-sm font-bold border border-slate-200 bg-white">Achat — Analyse</button>
+          <button id="mode-vente" type="button" class="pill-btn px-4 py-2 rounded-full text-sm font-bold border border-slate-200 bg-white">Vente — Revente</button>
+        </div>
+        <button id="btn-reset-ad" type="button" class="px-3.5 py-2 rounded-full text-xs font-bold border border-slate-200 bg-white hover:bg-slate-50 text-slate-700">Nouvelle annonce</button>
+      </div>
+
+      <div id="panel-achat" class="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
+        <div class="card p-4 sm:p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-lg font-extrabold">Analyse d'affaire (4 Agents IA)</h2>
+              <p class="text-xs text-slate-500">Colle le lien, la description et les photos. Raccourci : <strong>Ctrl+Entrée</strong>.</p>
+            </div>
+            <span id="platform-badge" class="text-xs font-bold px-3 py-1 rounded-full bg-slate-100 text-slate-700">Lien libre</span>
+          </div>
+
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input id="achat-url" type="url" placeholder="https://www.leboncoin.fr/..." class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+            <a id="btn-open-url" href="#" target="_blank" rel="noopener noreferrer" class="px-4 py-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-sm font-bold text-center">Ouvrir</a>
+            <button id="btn-run-agents" type="button" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold">Lancer les 4 agents</button>
+          </div>
+
+          <div class="grid sm:grid-cols-3 gap-3">
+            <input id="achat-name" type="text" placeholder="Modèle (ex: iPhone 16e, RTX 4070)" class="px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+            <select id="achat-category" class="px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white"></select>
+            <div class="grid grid-cols-2 gap-2">
+              <input id="achat-price" type="number" min="0" step="1" placeholder="Prix (€)" class="px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+              <select id="achat-condition" class="px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white">
+                <option value="neuf">Neuf</option>
+                <option value="comme_neuf">Comme neuf</option>
+                <option value="bon" selected>Bon état</option>
+                <option value="correct">Correct / HS</option>
+              </select>
+            </div>
+          </div>
+
+          <textarea id="achat-desc" rows="3" placeholder="Colle ici la description de l'annonce..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm"></textarea>
+
+          <div id="photo-dropzone" tabindex="0" class="border-2 border-dashed border-slate-300 rounded-2xl p-4 text-center cursor-pointer hover:border-indigo-400">
+            <p class="text-sm font-semibold text-slate-700">Glisse tes photos, clique pour choisir, ou colle avec Ctrl+V / Cmd+V (max 6)</p>
+            <input id="photo-input" type="file" accept="image/*" multiple class="hidden" />
+            <div id="photo-previews" class="mt-3 flex flex-wrap gap-2 justify-center"></div>
+          </div>
+
+          <div id="defects-bar" class="flex flex-wrap gap-2"></div>
+        </div>
+
+        <div class="space-y-4">
+          <div class="card p-4 sm:p-5 space-y-3">
+            <h3 class="text-sm font-extrabold uppercase tracking-wide text-slate-500">Suivi des 4 Agents</h3>
+            <div id="agents-steps" class="grid grid-cols-2 gap-2 text-xs"></div>
+            <ul id="agents-log" class="space-y-1.5 text-xs text-slate-700 bg-slate-50 rounded-xl p-3 max-h-44 overflow-y-auto"></ul>
+          </div>
+
+          <div id="verdict-card" class="card p-4 sm:p-5 space-y-4 hidden">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <span id="verdict-badge" class="inline-block text-xs font-extrabold px-3 py-1 rounded-full"></span>
+                <h3 id="verdict-title" class="text-lg font-extrabold mt-1"></h3>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <span id="confidence-badge" class="text-xs font-semibold px-3 py-1 rounded-full bg-slate-100 text-slate-700"></span>
+                <button id="btn-copy-nego" type="button" class="text-xs font-bold px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white">Copier négo</button>
+                <button id="btn-push-stock" type="button" class="text-xs font-bold px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white">Envoyer au Stock</button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-3 text-center">
+              <div class="p-3 rounded-2xl bg-rose-50 border border-rose-100">
+                <p class="text-xs text-rose-700 font-semibold">Prix max à payer</p>
+                <p id="tier-max" class="text-lg font-extrabold text-rose-900"></p>
+              </div>
+              <div class="p-3 rounded-2xl bg-amber-50 border border-amber-100">
+                <p class="text-xs text-amber-700 font-semibold">Bon prix</p>
+                <p id="tier-good" class="text-lg font-extrabold text-amber-900"></p>
+              </div>
+              <div class="p-3 rounded-2xl bg-emerald-50 border border-emerald-100">
+                <p class="text-xs text-emerald-700 font-semibold">Super affaire</p>
+                <p id="tier-deal" class="text-lg font-extrabold text-emerald-900"></p>
+              </div>
+            </div>
+
+            <p id="verdict-explanation" class="text-sm text-slate-700"></p>
+
+            <div class="border-t border-slate-100 pt-3 space-y-2">
+              <div id="inline-chat-messages" class="space-y-2 max-h-48 overflow-y-auto text-sm"></div>
+              <div class="flex gap-2">
+                <input id="inline-chat-input" type="text" placeholder="Ex: il baisse à 420 €, rédige une négo ferme..." class="flex-1 px-3.5 py-2 rounded-xl border border-slate-200 text-sm" />
+                <button id="inline-chat-send" type="button" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-sm font-bold">Envoyer</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="panel-vente" class="card p-4 sm:p-5 space-y-4 hidden">
+        <h2 class="text-lg font-extrabold">Estimation de revente</h2>
+        <div class="grid sm:grid-cols-4 gap-3">
+          <input id="vente-name" type="text" placeholder="Objet à vendre" class="px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+          <select id="vente-category" class="px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white"></select>
+          <select id="vente-condition" class="px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white">
+            <option value="neuf">Neuf</option>
+            <option value="comme_neuf">Comme neuf</option>
+            <option value="bon" selected>Bon état</option>
+            <option value="correct">Correct / HS</option>
+          </select>
+          <button id="btn-calc-vente" type="button" class="px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-bold">Estimer</button>
+        </div>
+        <div id="vente-result" class="grid grid-cols-3 gap-3 text-center"></div>
+      </div>
+    </section>
+
+    <section id="pole-outils" class="pole-section card p-4 sm:p-5 space-y-4 hidden">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-lg font-extrabold">Contrôle avant achat & Rentabilité</h2>
+        <input id="checklist-search" type="search" placeholder="Filtrer une catégorie..." class="px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <select id="checklist-category" class="px-3.5 py-2 rounded-xl border border-slate-200 text-sm bg-white"></select>
+        <input id="calc-buy" type="number" min="0" placeholder="Achat (€)" class="w-28 px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+        <input id="calc-sell" type="number" min="0" placeholder="Revente (€)" class="w-28 px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+        <input id="calc-fees" type="number" min="0" placeholder="Frais (€)" class="w-28 px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+        <span id="calc-net" class="px-3.5 py-2 rounded-xl bg-slate-100 text-sm font-extrabold">Net : 0 €</span>
+      </div>
+      <ul id="checklist-items" class="space-y-2 text-sm"></ul>
+    </section>
+
+    <section id="pole-stock" class="pole-section space-y-4 hidden">
+      <div class="card p-4 sm:p-5 space-y-3">
+        <h2 class="text-lg font-extrabold">Stock & Bilan</h2>
+        <form id="stock-form" class="grid sm:grid-cols-5 gap-2">
+          <input id="stock-name" type="text" required placeholder="Article" class="px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+          <input id="stock-buy" type="number" min="0" required placeholder="Achat €" class="px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+          <input id="stock-sell" type="number" min="0" placeholder="Vente €" class="px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+          <select id="stock-status" class="px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white">
+            <option value="En stock">En stock</option>
+            <option value="Vendu">Vendu</option>
+          </select>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-sm font-bold">Ajouter</button>
+        </form>
+        <div id="stock-list" class="divide-y divide-slate-100 text-sm"></div>
+      </div>
+      <div class="card p-4 sm:p-5">
+        <canvas id="stock-chart" height="120"></canvas>
+      </div>
+    </section>
+
+    <section id="pole-aide" class="pole-section card p-4 sm:p-5 space-y-3 hidden">
+      <h2 class="text-lg font-extrabold">Assistant Aide</h2>
+      <div id="aide-messages" class="space-y-2 max-h-64 overflow-y-auto text-sm"></div>
+      <div class="flex gap-2">
+        <input id="aide-input" type="text" placeholder="Pose une question sur la cote, la négo ou le stock..." class="flex-1 px-3.5 py-2 rounded-xl border border-slate-200 text-sm" />
+        <button id="aide-send" type="button" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-sm font-bold">Envoyer</button>
+      </div>
+    </section>
+  </main>
+
+  <nav class="fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur border-t border-slate-200 pb-[env(safe-area-inset-bottom)]">
+    <div class="max-w-7xl mx-auto grid grid-cols-4 gap-1 p-1.5">
+      <button data-pole="analyser" type="button" class="nav-item active py-2 rounded-xl text-xs font-semibold">Analyser</button>
+      <button data-pole="outils" type="button" class="nav-item py-2 rounded-xl text-xs font-semibold">Outils</button>
+      <button data-pole="stock" type="button" class="nav-item py-2 rounded-xl text-xs font-semibold">Stock</button>
+      <button data-pole="aide" type="button" class="nav-item py-2 rounded-xl text-xs font-semibold">Aide</button>
+    </div>
+  </nav>
+
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 space-y-4 shadow-xl">
+      <h3 id="confirm-title" class="text-base font-extrabold">Confirmation</h3>
+      <p id="confirm-text" class="text-sm text-slate-600"></p>
+      <div class="flex justify-end gap-2">
+        <button id="confirm-cancel" type="button" class="px-4 py-2 rounded-xl border border-slate-200 text-sm font-semibold">Annuler</button>
+        <button id="confirm-ok" type="button" class="px-4 py-2 rounded-xl bg-rose-600 text-white text-sm font-bold">Confirmer</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="fixed top-20 right-4 z-50 hidden px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-semibold shadow-lg"></div>
+
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      const STORAGE_KEY = "flipcheck_pro_v1";
+      const CATEGORIES = Object.freeze([
+        "Téléphonie", "Informatique & PC", "Composants GPU/CPU", "Consoles & Gaming",
+        "Audio & Enceintes", "Photo & Vidéo", "Outillage", "Auto & Moto",
+        "Mode & Sneakers", "Maison & Electroménager", "Autre"
+      ]);
+
+      const MARKET_REFERENCES = Object.freeze([
+        { match: "iphone 16e", category: "Téléphonie", newPrice: 719 },
+        { match: "iphone 15", category: "Téléphonie", newPrice: 869 },
+        { match: "rtx 4070", category: "Composants GPU/CPU", newPrice: 649 },
+        { match: "ps5", category: "Consoles & Gaming", newPrice: 549 },
+        { match: "partybox club 120", category: "Audio & Enceintes", newPrice: 399 },
+        { match: "xtreme 3", category: "Audio & Enceintes", newPrice: 299 }
+      ]);
+
+      const DEFECTS = Object.freeze([
+        { id: "no_box", label: "Sans boîte", penalty: 0.05 },
+        { id: "no_invoice", label: "Sans facture", penalty: 0.06 },
+        { id: "battery", label: "Batterie faible", penalty: 0.12 },
+        { id: "scratch", label: "Rayures visibles", penalty: 0.10 }
+      ]);
+
+      const CHECKLISTS = Object.freeze({
+        "Téléphonie": ["Face ID / Touch ID", "Santé batterie", "IMEI non bloqué", "True Tone / micro"],
+        "Composants GPU/CPU": ["Températures stress test", "Bruit ventilateurs", "Pins / connecteur PCIe", "Facture série"],
+        "Consoles & Gaming": ["Lecteur / ports HDMI", "Stick drift manettes", "Surchauffe", "Compte non banni"]
+      });
+
+      const DEFAULT_STATE = Object.freeze({
+        pole: "analyser",
+        mode: "achat",
+        dirty: false,
+        photos: [],
+        defects: [],
+        stock: [],
+        lastAnalysis: null,
+        chat: [{ role: "agent", text: "Prêt. Colle un lien, un modèle ou un prix pour vérifier la marge." }]
+      });
+
+      function cloneDefaultState() {
+        return {
+          pole: DEFAULT_STATE.pole,
+          mode: DEFAULT_STATE.mode,
+          dirty: DEFAULT_STATE.dirty,
+          photos: [],
+          defects: [],
+          stock: [],
+          lastAnalysis: null,
+          chat: DEFAULT_STATE.chat.map((m) => ({ role: m.role, text: m.text }))
+        };
+      }
+
+      function escapeHtml(value) {
+        return String(value ?? "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function sanitizeUrl(rawUrl) {
+        const trimmed = String(rawUrl || "").trim();
+        if (!trimmed) return "";
+        const withProtocol = /^https?:\/\//i.test(trimmed) ? trimmed : "https://" + trimmed;
+        try {
+          const parsed = new URL(withProtocol);
+          return parsed.protocol === "http:" || parsed.protocol === "https:" ? parsed.href : "";
+        } catch {
+          return "";
+        }
+      }
+
+      function detectPlatform(url) {
+        const u = String(url || "").toLowerCase();
+        if (u.includes("leboncoin")) return "Leboncoin";
+        if (u.includes("vinted")) return "Vinted";
+        if (u.includes("ebay")) return "eBay";
+        if (u.includes("facebook")) return "Marketplace";
+        return "Lien libre";
+      }
+
+      function showToast(message) {
+        const el = document.getElementById("toast");
+        if (!el) return;
+        el.textContent = message;
+        el.classList.remove("hidden");
+        clearTimeout(showToast._timer);
+        showToast._timer = setTimeout(() => el.classList.add("hidden"), 2400);
+      }
+
+      function normalizeState(raw) {
+        if (!raw || typeof raw !== "object") return cloneDefaultState();
+        return {
+          pole: ["analyser", "outils", "stock", "aide"].includes(raw.pole) ? raw.pole : "analyser",
+          mode: raw.mode === "vente" ? "vente" : "achat",
+          dirty: Boolean(raw.dirty),
+          photos: Array.isArray(raw.photos) ? raw.photos.slice(0, 6) : [],
+          defects: Array.isArray(raw.defects) ? raw.defects.filter((d) => typeof d === "string") : [],
+          stock: Array.isArray(raw.stock) ? raw.stock : [],
+          lastAnalysis: raw.lastAnalysis && typeof raw.lastAnalysis === "object" ? raw.lastAnalysis : null,
+          chat: Array.isArray(raw.chat) && raw.chat.length ? raw.chat.slice(-30) : cloneDefaultState().chat
+        };
+      }
+
+      let state = cloneDefaultState();
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) state = normalizeState(JSON.parse(saved));
+      } catch {
+        state = cloneDefaultState();
+      }
+
+      function persistState(markDirty = true) {
+        if (markDirty) state.dirty = true;
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch {
+          showToast("Stockage local plein : exporte en JSON.");
+        }
+        renderDirtyBadge();
+      }
+
+      function renderDirtyBadge() {
+        const badge = document.getElementById("dirty-badge");
+        if (badge) badge.classList.toggle("hidden", !state.dirty);
+      }
+
+      function computeRealisticPricing({ name, condition, newPriceRef, askPrice, feesRate = 0.05, repairCost = 0, defectPenalty = 0, soldHistory = [] }) {
+        const maxRatioByCondition = { neuf: 0.9, comme_neuf: 0.78, bon: 0.65, correct: 0.45 };
+        const negoDiscount = 0.08;
+        const key = String(name || "").toLowerCase().trim();
+
+        const comps = soldHistory.filter((item) => {
+          const sold = Number(item.sell);
+          const itemName = String(item.name || "").toLowerCase();
+          return item.status === "Vendu" && sold > 0 && key.length >= 3 && (itemName.includes(key) || key.includes(itemName));
+        });
+
+        let marketPrice;
+        let confidence = "estimation";
+
+        if (comps.length >= 1) {
+          const prices = comps.map((c) => Number(c.sell)).sort((a, b) => a - b);
+          const mid = Math.floor(prices.length / 2);
+          marketPrice = prices.length % 2 === 0 ? (prices[mid - 1] + prices[mid]) / 2 : prices[mid];
+          confidence = comps.length >= 2 ? "Fiabilité élevée" : "Fiabilité moyenne";
+        } else {
+          const baseNew = Number(newPriceRef) > 0 ? Number(newPriceRef) : Math.max(Number(askPrice) || 0, 120);
+          const ratio = maxRatioByCondition[condition] ?? 0.65;
+          marketPrice = baseNew * ratio * (1 - negoDiscount);
+          confidence = Number(newPriceRef) > 0 ? "Fiabilité moyenne" : "Estimation";
+        }
+
+        marketPrice = Math.max(10, Math.round(marketPrice * (1 - Math.min(0.4, defectPenalty))));
+        if (Number(newPriceRef) > 0) {
+          marketPrice = Math.min(marketPrice, Math.round(Number(newPriceRef) * (maxRatioByCondition[condition] ?? 0.85)));
+        }
+
+        const resale = {
+          rapide: Math.round(marketPrice * 0.9),
+          conseille: marketPrice,
+          haut: Math.round(marketPrice * 1.07)
+        };
+        if (Number(newPriceRef) > 0) {
+          resale.haut = Math.min(resale.haut, Math.round(Number(newPriceRef) * 0.95));
+        }
+
+        const netEncaisse = Math.max(0, Math.round(resale.conseille * (1 - feesRate)) - Math.max(0, Number(repairCost) || 0));
+        const buyTiers = {
+          maxPayer: Math.round(netEncaisse * 0.8),
+          bonPrix: Math.round(netEncaisse * 0.68),
+          superAffaire: Math.round(netEncaisse * 0.55)
+        };
+
+        const ask = Math.max(0, Number(askPrice) || 0);
+        const isLoss = ask > 0 && ask > buyTiers.maxPayer;
+        return { resale, buyTiers, netEncaisse, isLoss, confidence };
+      }
+
+      function findReference(name) {
+        const q = String(name || "").toLowerCase();
+        return MARKET_REFERENCES.find((ref) => q.includes(ref.match)) || null;
+      }
+
+      function setPole(pole) {
+        state.pole = pole;
+        document.querySelectorAll(".pole-section").forEach((sec) => {
+          sec.classList.toggle("hidden", sec.id !== "pole-" + pole);
+        });
+        document.querySelectorAll(".nav-item").forEach((btn) => {
+          btn.classList.toggle("active", btn.dataset.pole === pole);
+        });
+        if (pole === "stock") renderChart();
+      }
+
+      function setMode(mode) {
+        state.mode = mode;
+        document.getElementById("mode-achat")?.classList.toggle("active", mode === "achat");
+        document.getElementById("mode-vente")?.classList.toggle("active", mode === "vente");
+        document.getElementById("panel-achat")?.classList.toggle("hidden", mode !== "achat");
+        document.getElementById("panel-vente")?.classList.toggle("hidden", mode !== "vente");
+      }
+
+      function populateCategorySelects() {
+        const options = CATEGORIES.map((c) => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("");
+        ["achat-category", "vente-category", "checklist-category"].forEach((id) => {
+          const sel = document.getElementById(id);
+          if (sel) sel.innerHTML = options;
+        });
+      }
+
+      function renderDefects() {
+        const bar = document.getElementById("defects-bar");
+        if (!bar) return;
+        bar.innerHTML = DEFECTS.map((d) => {
+          const active = state.defects.includes(d.id);
+          return `<button type="button" data-defect="${d.id}" class="defect-btn text-xs font-semibold px-3 py-1.5 rounded-full border ${active ? "bg-rose-600 text-white border-rose-600" : "bg-white text-slate-700 border-slate-200"}">${escapeHtml(d.label)}</button>`;
+        }).join("");
+      }
+
+      function renderPhotos() {
+        const wrap = document.getElementById("photo-previews");
+        if (!wrap) return;
+        wrap.innerHTML = state.photos.map((src, idx) => `
+          <div class="relative w-16 h-16 rounded-xl overflow-hidden border border-slate-200">
+            <img src="${src}" alt="Photo ${idx + 1}" class="w-full h-full object-cover" />
+            <button type="button" data-remove-photo="${idx}" class="remove-photo absolute top-0.5 right-0.5 w-5 h-5 rounded-full bg-slate-900/80 text-white text-xs">x</button>
+          </div>
+        `).join("");
+      }
+
+      function addFiles(fileList) {
+        const files = Array.from(fileList || []).filter((f) => f.type.startsWith("image/"));
+        const remaining = 6 - state.photos.length;
+        files.slice(0, Math.max(0, remaining)).forEach((file) => {
+          const reader = new FileReader();
+          reader.onload = () => {
+            if (typeof reader.result === "string" && state.photos.length < 6) {
+              state.photos.push(reader.result);
+              renderPhotos();
+              persistState();
+            }
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+
+      function confirmAction(title, text) {
+        return new Promise((resolve) => {
+          const modal = document.getElementById("confirm-modal");
+          const okBtn = document.getElementById("confirm-ok");
+          const cancelBtn = document.getElementById("confirm-cancel");
+          document.getElementById("confirm-title").textContent = title;
+          document.getElementById("confirm-text").textContent = text;
+          modal.classList.remove("hidden");
+          modal.classList.add("flex");
+
+          const cleanup = (result) => {
+            try {
+              modal.classList.add("hidden");
+              modal.classList.remove("flex");
+              okBtn.removeEventListener("click", onOk);
+              cancelBtn.removeEventListener("click", onCancel);
+              document.removeEventListener("keydown", onKey);
+            } finally {
+              resolve(result);
+            }
+          };
+          const onOk = () => cleanup(true);
+          const onCancel = () => cleanup(false);
+          const onKey = (e) => { if (e.key === "Escape") cleanup(false); };
+          okBtn.addEventListener("click", onOk);
+          cancelBtn.addEventListener("click", onCancel);
+          document.addEventListener("keydown", onKey);
+        });
+      }
+
+      async function runAgentsPipeline() {
+        const urlInput = document.getElementById("achat-url");
+        const nameInput = document.getElementById("achat-name");
+        const catSelect = document.getElementById("achat-category");
+        const priceInput = document.getElementById("achat-price");
+        const condSelect = document.getElementById("achat-condition");
+        const descInput = document.getElementById("achat-desc");
+        const stepsEl = document.getElementById("agents-steps");
+        const logEl = document.getElementById("agents-log");
+
+        stepsEl.innerHTML = `<div class="col-span-2 px-3 py-2 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-900 font-bold">Analyse Gemini + Google Search en cours...</div>`;
+        logEl.innerHTML = `<li>Envoi des photos, de la description et du lien au serveur local...</li>`;
+
+        let ref = findReference(nameInput.value || descInput.value);
+        let aiExplanation = "";
+        let aiDefects = [];
+        let backendError = "";
+
+        try {
+          const resp = await fetch("/api/analyze", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              url: urlInput.value.trim(),
+              name: nameInput.value.trim(),
+              price: priceInput.value,
+              description: descInput.value.trim(),
+              photos: state.photos
+            })
+          });
+          const json = await resp.json();
+          if (resp.ok && json.ok && json.data) {
+            const d = json.data;
+            if (d.modele_exact) nameInput.value = d.modele_exact;
+            if (d.categorie && CATEGORIES.includes(d.categorie)) catSelect.value = d.categorie;
+            if (Number(d.prix_annonce) > 0 && !Number(priceInput.value)) priceInput.value = Math.round(d.prix_annonce);
+            if (["neuf", "comme_neuf", "bon", "correct"].includes(d.etat_deduit)) condSelect.value = d.etat_deduit;
+            if (Number(d.prix_neuf_estime) > 0) {
+              ref = { match: d.modele_exact || "modèle IA", category: d.categorie, newPrice: Number(d.prix_neuf_estime) };
+            }
+            aiExplanation = d.explication || "";
+            aiDefects = Array.isArray(d.defauts_releves) ? d.defauts_releves : [];
+          } else {
+            backendError = json.error || "Erreur API, repli local activé.";
+          }
+        } catch {
+          backendError = "Serveur /api/analyze indisponible : repli local activé.";
+        }
+
+        if (!ref) {
+          ref = findReference(nameInput.value || descInput.value);
+          if (ref) {
+            if (!nameInput.value.trim()) nameInput.value = ref.match.toUpperCase();
+            catSelect.value = ref.category;
+          }
+        }
+
+        const defectPenalty = state.defects.reduce((sum, id) => {
+          const found = DEFECTS.find((d) => d.id === id);
+          return sum + (found ? found.penalty : 0);
+        }, 0);
+
+        const result = computeRealisticPricing({
+          name: nameInput.value,
+          condition: condSelect.value,
+          newPriceRef: ref ? ref.newPrice : 0,
+          askPrice: Number(priceInput.value) || 0,
+          defectPenalty,
+          soldHistory: state.stock
+        });
+
+        const agentNames = ["1. Identificateur", "2. Chasseur prix", "3. Inspecteur", "4. Stratège"];
+        stepsEl.innerHTML = agentNames.map((label) => (
+          `<div class="px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 font-bold">${escapeHtml(label)} · OK</div>`
+        )).join("");
+
+        const now = new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+        const logs = [
+          `[${now}] Référence détectée : ${ref ? `${ref.match} (neuf ~${ref.newPrice} €)` : "modèle libre / estimation"}`,
+          `[${now}] Photos jointes : ${state.photos.length} · Défauts : ${aiDefects.length ? aiDefects.join(", ") : state.defects.length}`,
+          `[${now}] Revente médiane estimée : ${result.resale.conseille} € (net ~${result.netEncaisse} €)`
+        ];
+        if (backendError) logs.push(`[${now}] ${backendError}`);
+        logEl.innerHTML = logs.map((l) => `<li>${escapeHtml(l)}</li>`).join("");
+
+        const card = document.getElementById("verdict-card");
+        card.classList.remove("hidden");
+        const badge = document.getElementById("verdict-badge");
+        const ask = Number(priceInput.value) || 0;
+
+        if (ask === 0) {
+          badge.textContent = "À cibler";
+          badge.className = "inline-block text-xs font-extrabold px-3 py-1 rounded-full bg-indigo-100 text-indigo-800";
+        } else if (result.isLoss) {
+          badge.textContent = "PAS D'ACHAT / TROP CHER";
+          badge.className = "inline-block text-xs font-extrabold px-3 py-1 rounded-full bg-rose-100 text-rose-800";
+        } else if (ask <= result.buyTiers.bonPrix) {
+          badge.textContent = "ACHAT VALIDÉ";
+          badge.className = "inline-block text-xs font-extrabold px-3 py-1 rounded-full bg-emerald-100 text-emerald-800";
+        } else {
+          badge.textContent = "À NÉGOCIER";
+          badge.className = "inline-block text-xs font-extrabold px-3 py-1 rounded-full bg-amber-100 text-amber-800";
+        }
+
+        document.getElementById("verdict-title").textContent = nameInput.value.trim() || "Objet analysé";
+        document.getElementById("confidence-badge").textContent = result.confidence;
+        document.getElementById("tier-max").textContent = `${result.buyTiers.maxPayer} €`;
+        document.getElementById("tier-good").textContent = `${result.buyTiers.bonPrix} €`;
+        document.getElementById("tier-deal").textContent = `${result.buyTiers.superAffaire} €`;
+        const verdictNote =
+          ask === 0
+            ? ""
+            : result.isLoss
+              ? `Verdict flip : trop cher (${ask} € > ${result.buyTiers.maxPayer} € max). `
+              : ask <= result.buyTiers.bonPrix
+                ? `Verdict flip : achetable (${ask} € <= ${result.buyTiers.bonPrix} €). `
+                : `Verdict flip : négocier sous ${result.buyTiers.bonPrix} € (plafond ${result.buyTiers.maxPayer} €). `;
+
+        const cleanedAi = aiExplanation.replace(/c['’]est une tr[èe]s bonne affaire\.?/gi, "").trim();
+
+        document.getElementById("verdict-explanation").textContent =
+          verdictNote +
+          (cleanedAi ? `${cleanedAi} ` : "") +
+          `Neuf de référence : ${ref ? `${ref.newPrice} €` : "non renseigné"}. Revente réaliste : ${result.resale.rapide}–${result.resale.haut} €. Vise ${result.buyTiers.bonPrix} € ou moins.`;
+        state.lastAnalysis = {
+          name: nameInput.value.trim() || "Objet analysé",
+          askPrice: ask,
+          result
+        };
+        persistState();
+      }
+
+      function renderChecklist() {
+        const cat = document.getElementById("checklist-category")?.value || "Téléphonie";
+        const filter = (document.getElementById("checklist-search")?.value || "").toLowerCase().trim();
+        const items = CHECKLISTS[cat] || ["État général", "Fonctionnement complet", "Accessoires", "Preuve d'achat"];
+        const filtered = filter ? items.filter((i) => i.toLowerCase().includes(filter)) : items;
+        document.getElementById("checklist-items").innerHTML = filtered.map((label) => (
+          `<li class="flex items-center gap-2 p-2.5 rounded-xl bg-slate-50"><input type="checkbox" class="rounded" /><span>${escapeHtml(label)}</span></li>`
+        )).join("");
+      }
+
+      function renderCalc() {
+        const buy = Number(document.getElementById("calc-buy")?.value) || 0;
+        const sell = Number(document.getElementById("calc-sell")?.value) || 0;
+        const fees = Number(document.getElementById("calc-fees")?.value) || 0;
+        const net = sell - buy - fees;
+        const out = document.getElementById("calc-net");
+        out.textContent = `Net : ${net} €`;
+        out.className = `px-3.5 py-2 rounded-xl text-sm font-extrabold ${net < 0 ? "bg-rose-100 text-rose-800" : "bg-emerald-100 text-emerald-800"}`;
+      }
+
+      let chartInstance = null;
+      function renderChart() {
+        const canvas = document.getElementById("stock-chart");
+        if (!canvas || typeof Chart === "undefined") return;
+        const labels = state.stock.map((s, i) => s.name || `#${i + 1}`);
+        const profits = state.stock.map((s) => (Number(s.sell) || 0) - (Number(s.buy) || 0));
+        if (chartInstance) chartInstance.destroy();
+        chartInstance = new Chart(canvas, {
+          type: "bar",
+          data: { labels, datasets: [{ label: "Marge brute (€)", data: profits, backgroundColor: "#4F46E5", borderRadius: 8 }] },
+          options: { responsive: true, plugins: { legend: { display: false } } }
+        });
+      }
+
+      function renderStock() {
+        const list = document.getElementById("stock-list");
+        if (!list) return;
+        if (!state.stock.length) {
+          list.innerHTML = `<p class="py-4 text-slate-500">Aucun article enregistré.</p>`;
+          return;
+        }
+        list.innerHTML = state.stock.map((item, idx) => {
+          const margin = (Number(item.sell) || 0) - (Number(item.buy) || 0);
+          return `
+            <div class="py-2.5 flex items-center justify-between gap-2">
+              <div>
+                <p class="font-bold">${escapeHtml(item.name)}</p>
+                <p class="text-xs text-slate-500">${escapeHtml(item.status)} · Achat ${Number(item.buy) || 0} € · Vente ${Number(item.sell) || 0} €</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-extrabold ${margin < 0 ? "text-rose-600" : "text-emerald-600"}">${margin} €</span>
+                <button type="button" data-del-stock="${idx}" class="del-stock text-xs px-2.5 py-1 rounded-lg border border-slate-200 hover:bg-rose-50 hover:text-rose-700">Suppr.</button>
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
+
+      function renderChat(containerId, items) {
+        const el = document.getElementById(containerId);
+        if (!el) return;
+        el.innerHTML = items.map((m) => (
+          `<div class="p-2.5 rounded-xl ${m.role === "user" ? "bg-indigo-50 text-indigo-950 ml-8" : "bg-slate-100 text-slate-800 mr-8"}">${escapeHtml(m.text)}</div>`
+        )).join("");
+      }
+
+      populateCategorySelects();
+      renderDefects();
+      renderPhotos();
+      renderChecklist();
+      renderCalc();
+      renderStock();
+      renderDirtyBadge();
+      renderChat("aide-messages", state.chat);
+      renderChat("inline-chat-messages", state.chat.slice(-4));
+      setPole(state.pole);
+      setMode(state.mode);
+
+      document.querySelectorAll(".nav-item").forEach((btn) => btn.addEventListener("click", () => setPole(btn.dataset.pole)));
+      document.getElementById("mode-achat")?.addEventListener("click", () => setMode("achat"));
+      document.getElementById("mode-vente")?.addEventListener("click", () => setMode("vente"));
+
+      document.getElementById("btn-reset-ad")?.addEventListener("click", () => {
+        document.getElementById("achat-url").value = "";
+        document.getElementById("achat-name").value = "";
+        document.getElementById("achat-price").value = "";
+        document.getElementById("achat-desc").value = "";
+        document.getElementById("achat-condition").value = "bon";
+        document.getElementById("platform-badge").textContent = "Lien libre";
+        document.getElementById("btn-open-url").href = "#";
+        state.photos = [];
+        state.defects = [];
+        renderPhotos();
+        renderDefects();
+        document.getElementById("agents-steps").innerHTML = "";
+        document.getElementById("agents-log").innerHTML = "";
+        document.getElementById("verdict-card").classList.add("hidden");
+        persistState(false);
+        showToast("Formulaire réinitialisé.");
+      });
+
+      document.addEventListener("keydown", (e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key === "Enter" && state.pole === "analyser" && state.mode === "achat") {
+          e.preventDefault();
+          runAgentsPipeline();
+        }
+      });
+
+      const urlInput = document.getElementById("achat-url");
+      const openLink = document.getElementById("btn-open-url");
+      const syncUrl = () => {
+        const safe = sanitizeUrl(urlInput.value);
+        openLink.href = safe || "#";
+        document.getElementById("platform-badge").textContent = detectPlatform(urlInput.value);
+      };
+      ["input", "change", "paste"].forEach((ev) => urlInput?.addEventListener(ev, () => setTimeout(syncUrl, 0)));
+      openLink?.addEventListener("click", (e) => {
+        const safe = sanitizeUrl(urlInput.value);
+        if (!safe) {
+          e.preventDefault();
+          showToast("Colle un lien valide d'abord.");
+        }
+      });
+
+      document.getElementById("btn-run-agents")?.addEventListener("click", runAgentsPipeline);
+
+      document.getElementById("btn-copy-nego")?.addEventListener("click", async () => {
+        if (!state.lastAnalysis) return;
+        const target = state.lastAnalysis.result.buyTiers.bonPrix;
+        const msg = `Bonjour, votre annonce pour "${state.lastAnalysis.name}" m'intéresse. Si tout fonctionne bien, je peux vous le prendre à ${target} €.`;
+        try {
+          await navigator.clipboard.writeText(msg);
+          showToast(`Négo (${target} €) copiée !`);
+        } catch {
+          showToast("Copie bloquée.");
+        }
+      });
+
+      document.getElementById("btn-push-stock")?.addEventListener("click", () => {
+        if (!state.lastAnalysis) return;
+        const buy = state.lastAnalysis.askPrice > 0 ? state.lastAnalysis.askPrice : state.lastAnalysis.result.buyTiers.bonPrix;
+        state.stock.unshift({
+          name: state.lastAnalysis.name,
+          buy,
+          sell: state.lastAnalysis.result.resale.conseille,
+          status: "En stock"
+        });
+        renderStock();
+        persistState();
+        showToast("Ajouté au Stock.");
+      });
+
+      document.getElementById("btn-calc-vente")?.addEventListener("click", () => {
+        const name = document.getElementById("vente-name").value;
+        const cond = document.getElementById("vente-condition").value;
+        const ref = findReference(name);
+        const res = computeRealisticPricing({ name, condition: cond, newPriceRef: ref ? ref.newPrice : 0, askPrice: 0, soldHistory: state.stock });
+        document.getElementById("vente-result").innerHTML = `
+          <div class="p-3 rounded-2xl bg-slate-50"><p class="text-xs text-slate-500">Rapide</p><p class="font-extrabold">${res.resale.rapide} €</p></div>
+          <div class="p-3 rounded-2xl bg-emerald-50"><p class="text-xs text-emerald-700">Conseillé</p><p class="font-extrabold text-emerald-900">${res.resale.conseille} €</p></div>
+          <div class="p-3 rounded-2xl bg-indigo-50"><p class="text-xs text-indigo-700">Haut</p><p class="font-extrabold text-indigo-900">${res.resale.haut} €</p></div>
+        `;
+      });
+
+      document.getElementById("defects-bar")?.addEventListener("click", (e) => {
+        const btn = e.target.closest(".defect-btn");
+        if (!btn) return;
+        const id = btn.dataset.defect;
+        state.defects = state.defects.includes(id) ? state.defects.filter((x) => x !== id) : [...state.defects, id];
+        renderDefects();
+        persistState();
+      });
+
+      const dropzone = document.getElementById("photo-dropzone");
+      const photoInput = document.getElementById("photo-input");
+      dropzone?.addEventListener("click", (e) => {
+        if (!e.target.closest(".remove-photo")) photoInput.click();
+      });
+      photoInput?.addEventListener("change", () => addFiles(photoInput.files));
+      dropzone?.addEventListener("dragover", (e) => { e.preventDefault(); dropzone.classList.add("border-indigo-500"); });
+      dropzone?.addEventListener("dragleave", () => dropzone.classList.remove("border-indigo-500"));
+      dropzone?.addEventListener("drop", (e) => { e.preventDefault(); dropzone.classList.remove("border-indigo-500"); addFiles(e.dataTransfer?.files); });
+      document.addEventListener("paste", (e) => {
+        const items = e.clipboardData?.items;
+        if (!items) return;
+        const files = [];
+        for (const item of items) {
+          if (item.type.startsWith("image/")) {
+            const f = item.getAsFile();
+            if (f) files.push(f);
+          }
+        }
+        if (files.length) addFiles(files);
+      });
+      document.getElementById("photo-previews")?.addEventListener("click", (e) => {
+        const btn = e.target.closest(".remove-photo");
+        if (!btn) return;
+        state.photos.splice(Number(btn.dataset.removePhoto), 1);
+        renderPhotos();
+        persistState();
+      });
+
+      ["checklist-category", "checklist-search"].forEach((id) => document.getElementById(id)?.addEventListener("input", renderChecklist));
+      ["calc-buy", "calc-sell", "calc-fees"].forEach((id) => document.getElementById(id)?.addEventListener("input", renderCalc));
+
+      document.getElementById("stock-form")?.addEventListener("submit", (e) => {
+        e.preventDefault();
+        state.stock.unshift({
+          name: document.getElementById("stock-name").value.trim(),
+          buy: Math.max(0, Number(document.getElementById("stock-buy").value) || 0),
+          sell: Math.max(0, Number(document.getElementById("stock-sell").value) || 0),
+          status: document.getElementById("stock-status").value
+        });
+        e.target.reset();
+        renderStock();
+        renderChart();
+        persistState();
+        showToast("Article ajouté au stock.");
+      });
+
+      document.getElementById("stock-list")?.addEventListener("click", async (e) => {
+        const btn = e.target.closest(".del-stock");
+        if (!btn) return;
+        const idx = Number(btn.dataset.delStock);
+        const ok = await confirmAction("Supprimer l'article", "Retirer cet article du stock ?");
+        if (!ok) return;
+        state.stock.splice(idx, 1);
+        renderStock();
+        renderChart();
+        persistState();
+      });
+
+      const sendChat = (inputId) => {
+        const input = document.getElementById(inputId);
+        const text = input?.value.trim();
+        if (!text) return;
+        state.chat.push({ role: "user", text });
+        const reply = state.lastAnalysis
+          ? `Sur ${state.lastAnalysis.name || "l'article"}, garde ton plafond à ${state.lastAnalysis.result.buyTiers.maxPayer} € max et négocie autour de ${state.lastAnalysis.result.buyTiers.bonPrix} €.`
+          : "Lance d'abord les 4 agents sur l'annonce pour calibrer le plafond de négociation.";
+        state.chat.push({ role: "agent", text: reply });
+        input.value = "";
+        renderChat("aide-messages", state.chat);
+        renderChat("inline-chat-messages", state.chat.slice(-4));
+        persistState();
+      };
+      document.getElementById("aide-send")?.addEventListener("click", () => sendChat("aide-input"));
+      document.getElementById("inline-chat-send")?.addEventListener("click", () => sendChat("inline-chat-input"));
+
+      document.getElementById("btn-export-json")?.addEventListener("click", () => {
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "flipcheck-pro-backup.json";
+        a.click();
+        URL.revokeObjectURL(a.href);
+        state.dirty = false;
+        persistState(false);
+      });
+
+      document.getElementById("input-import-json")?.addEventListener("change", async (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        try {
+          const parsed = JSON.parse(await file.text());
+          state = normalizeState(parsed);
+          persistState(false);
+          renderStock();
+          renderDefects();
+          renderPhotos();
+          renderChat("aide-messages", state.chat);
+          renderChat("inline-chat-messages", state.chat.slice(-4));
+          showToast("Sauvegarde importée.");
+        } catch {
+          showToast("Fichier JSON invalide.");
+        } finally {
+          e.target.value = "";
+        }
+      });
+
+      document.getElementById("btn-export-csv")?.addEventListener("click", () => {
+        const rows = [["Nom", "Statut", "Achat", "Vente", "Marge"]];
+        state.stock.forEach((s) => rows.push([s.name, s.status, s.buy, s.sell, (Number(s.sell) || 0) - (Number(s.buy) || 0)]));
+        const csv = rows.map((r) => r.map((v) => '"' + String(v ?? "").replace(/"/g, '""') + '"').join(";")).join("\n");
+        const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "flipcheck-stock.csv";
+        a.click();
+        URL.revokeObjectURL(a.href);
+      });
+    });
+  </script>
+</body>
+</html>
+
