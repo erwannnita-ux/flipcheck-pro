@@ -9,6 +9,7 @@ from google.genai import types
 from pydantic import BaseModel, Field
 
 app = Flask(__name__, static_folder=".")
+app.config["MAX_CONTENT_LENGTH"] = 15 * 1024 * 1024
 
 
 class AnalysisResult(BaseModel):
@@ -89,7 +90,12 @@ def analyze_ad():
                 temperature=0.2,
             ),
         )
-        data = json.loads(response.text)
+        if not response.text:
+            return jsonify({"error": "Réponse vide de Gemini API."}), 502
+        try:
+            data = json.loads(response.text)
+        except json.JSONDecodeError:
+            return jsonify({"error": "Réponse Gemini non JSON."}), 502
         return jsonify({"ok": True, "data": data})
     except Exception as exc:
         return jsonify({"error": f"Erreur Gemini API : {exc}"}), 500
